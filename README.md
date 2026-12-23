@@ -15,7 +15,7 @@ npx expo prebuild --clean    # generate the native ios/ and android/ dirs
 npx expo run:ios             # or: npx expo run:android
 ```
 
-Six of the seven demos run with zero configuration. Only the **Geospatial Anchor** demo needs API keys (see [Configuration](#configuration)). For the optional depth model and troubleshooting, see [Setup](#setup) and [Running](#running) below.
+Five of the six demos run with zero configuration. Only the **Geospatial Anchor** demo needs API keys (see [Configuration](#configuration)). For the optional depth model and troubleshooting, see [Setup](#setup) and [Running](#running) below.
 
 ## Project Demos
 
@@ -25,7 +25,8 @@ This starter kit demonstrates multiple AR scenarios to help you understand how V
 
 The app is built around a multi-scene navigation pattern, with Expo Router on the base:
 
-- **`index.tsx`**: Entry point that initializes the `ViroARSceneNavigator` (`ViroXRSceneNavigator` on Meta Quest) with the opening scene
+- **`app/index.tsx`**: Entry point that initializes the `ViroARSceneNavigator` (`ViroXRSceneNavigator` on Meta Quest) with the opening scene
+- **`app/settings.tsx`**: Settings screen with the depth occlusion toggle (phones only), backed by `contexts/SettingsContext.tsx`
 - **`components/ar-scenes/`**: Contains all AR scene components
   - `OpeningScene.tsx`: Main menu with navigation options
   - `GeospatialAnchorScene.tsx`: Geospatial anchor hosting and resolving demo
@@ -63,7 +64,7 @@ The app uses `ViroARSceneNavigator` to manage scene transitions. Each scene rece
 **Features**:
 - Automatically detects horizontal planes (tables, floors) with minimum dimensions of 0.1m x 0.1m
 - Displays a robot 3D model (GLB format) when a plane is detected
-- Robot is draggable within the plane boundaries
+- Robot can be dragged along a horizontal drag plane; it is not clipped to the detected plane's edges
 - Shows "Detecting plane..." message until a plane is found
 - Back button to return to opening scene
 
@@ -78,13 +79,13 @@ The app uses `ViroARSceneNavigator` to manage scene transitions. Each scene rece
   - `dragPlane`: Configuration for drag plane properties
     - `planePoint`: Origin of the drag plane
     - `planeNormal`: Normal vector defining plane orientation (`[0, 1, 0]` for horizontal)
-    - `maxDistance`: Maximum drag distance in meters
+    - `maxDistance`: Maximum distance in meters from the camera or controller to the drag point
   - `onDrag`: Callback that fires during drag events, logs position changes
 - `ViroAmbientLight`: Provides lighting for 3D models
 
 **Interaction Methods**:
 - Plane detection is automatic upon entering the scene
-- Touch and drag the robot to move it across the detected plane
+- Touch and drag the robot to move it across the horizontal drag plane
 
 ---
 
@@ -113,11 +114,11 @@ The app uses `ViroARSceneNavigator` to manage scene transitions. Each scene rece
 ---
 
 #### 4. No Plane Scene
-**Purpose**: Demonstrates AR without plane anchoring, allowing free-space object manipulation
+**Purpose**: Demonstrates AR without plane anchoring, allowing objects to be dragged without selecting a plane
 
 **Features**:
 - Places a 3D box in space without requiring plane detection
-- Box is freely draggable in 3D world space
+- Box follows real-world surfaces when dragged on a phone
 - No plane detection or anchoring required
 - Back button to return to opening scene
 
@@ -127,11 +128,11 @@ The app uses `ViroARSceneNavigator` to manage scene transitions. Each scene rece
 - `ViroMaterials.createMaterials()`: Defines visual appearance
   - `diffuseColor`: Base color of the material
 - Dragging configuration:
-  - `dragType="FixedToWorld"`: Allows free dragging in 3D world coordinates
+  - `dragType="FixedToWorld"`: Drags the object along detected real-world surfaces and feature points, falling back to a fixed distance when no usable one is found
   - `onDrag`: Callback that fires during drag events, logs position changes
 
 **Interaction Methods**:
-- Touch and drag the box to move it freely in 3D space
+- Touch and drag the box to move it across real-world surfaces
 - No plane detection required - object exists in world coordinates
 
 ---
@@ -265,9 +266,9 @@ This project demonstrates three drag types:
    - Perfect for objects that should stay on surfaces (tables, floors)
 
 2. **`FixedToWorld`** (No Plane Scene)
-   - Allows free movement in 3D world space
-   - No plane constraints
-   - Ideal for floating objects or free-form placement
+   - Moves the object to the real-world surface or feature point under the finger
+   - Falls back to fixed-distance dragging when no usable surface or point is found, and always on Quest
+   - Ideal for placing objects on real surfaces without selecting a plane first
 
 3. **`FixedDistance`** (Physics Demo)
    - Keeps object at a fixed distance from the camera/user during drag
@@ -330,12 +331,12 @@ yarn install
 
 ## Configuration
 
-Six of the seven demos run with no setup. The **Geospatial Anchor** demo is the only one that needs credentials. Fill these placeholders in `app.json` before running `prebuild`:
+Five of the six demos run with no setup. The **Geospatial Anchor** demo is the only one that needs credentials. For that demo, fill `rvApiKey` and `rvProjectId` in `app.json` before running `prebuild`:
 
 | Key (`app.json`) | Purpose |
 | --- | --- |
 | `rvApiKey`, `rvProjectId` | ReactVision Geospatial backend, from your [ReactVision account](https://reactvision.xyz/viro-react?source=starterkit-readme) |
-| `googleCloudApiKey` | Google ARCore Geospatial / VPS (a Google Cloud API key with the ARCore API enabled). The plugin writes it to iOS `GARAPIKey` and Android `com.google.android.ar.API_KEY` for you. |
+| `googleCloudApiKey` | Not needed by this demo, which uses the ReactVision provider. Only used by the ARCore provider (a Google Cloud API key with the ARCore API enabled). The plugin writes it to iOS `GARAPIKey` and Android `com.google.android.ar.API_KEY`. |
 
 Leave the placeholders untouched if you're not using the Geospatial demo; the rest of the app is unaffected. See [Geospatial Anchor Scene](#7-geospatial-anchor-scene) for setup links.
 
